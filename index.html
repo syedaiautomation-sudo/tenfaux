@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tenfaux: AI receptionist for plumbers, electricians and HVAC</title>
+<meta name="description" content="Tenfaux answers your phone 24/7, books the job and texts you the details. Openly artificial. Actually useful.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316324F'/%3E%3Cpath d='M8 9h16v4h-6v11h-4V13H8z' fill='%23F7F6F2'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#16263A;
+  --navy:#16324F;
+  --muted:#4A5B6C;
+  --paper:#F7F6F2;
+  --glass:rgba(255,255,255,.55);
+  --glass-edge:rgba(255,255,255,.85);
+  --shadow:0 1px 0 rgba(255,255,255,.9) inset,0 12px 32px rgba(31,60,90,.09),0 2px 6px rgba(31,60,90,.05);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Charter,"Book Antiqua",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:1.0625rem;line-height:1.6;position:relative;min-height:100vh}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--navy);outline-offset:3px;border-radius:6px}
+
+/* Paper look: soft colour washes behind the glass, plus a faint paper grain. No images, no filters. */
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(40rem 32rem at 8% 6%,rgba(190,220,245,.85),transparent 70%),
+    radial-gradient(36rem 30rem at 95% 28%,rgba(205,236,224,.8),transparent 70%),
+    radial-gradient(34rem 28rem at 20% 78%,rgba(252,231,184,.7),transparent 70%),
+    radial-gradient(30rem 26rem at 90% 95%,rgba(214,206,243,.55),transparent 70%),
+    var(--paper)}
+.bg::after{content:"";position:absolute;inset:0;opacity:.55;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .32 0 0 0 0 .28 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+.wrap{max-width:62rem;margin:0 auto;padding:0 1.25rem}
+
+/* Glass surface */
+.glass{background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--shadow);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass{background:rgba(255,255,255,.9)}
+}
+
+header{position:sticky;top:0;z-index:5;border-width:0 0 1px 0;border-bottom:1px solid var(--glass-edge)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;padding-top:.85rem;padding-bottom:.85rem}
+.brand{font-family:var(--serif);font-weight:700;font-size:1.35rem;letter-spacing:-.01em;text-decoration:none}
+
+.hero{padding:4.5rem 0 3rem}
+h1{font-family:var(--serif);font-weight:700;font-size:clamp(2.5rem,8vw,4.9rem);line-height:1.02;letter-spacing:-.025em;margin:0 0 1.25rem;max-width:14ch}
+.lede{font-size:clamp(1.1rem,2.8vw,1.35rem);color:var(--muted);max-width:34rem;margin:0 0 2rem}
+
+.btn{display:inline-block;background:var(--navy);color:#fff;font-weight:600;font-size:1rem;text-decoration:none;padding:.95rem 1.7rem;border-radius:999px;box-shadow:0 8px 20px rgba(22,50,79,.22);transition:background .15s,transform .15s}
+.btn:hover{background:#1F4366}
+.btn:active{transform:translateY(1px)}
+
+.video{padding-bottom:4rem}
+.frame{border-radius:20px;padding:.75rem}
+.video-box{aspect-ratio:16/9;width:100%;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1rem;
+  background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(225,236,246,.6));border:1px dashed rgba(22,50,79,.25)}
+.play{width:3.5rem;height:3.5rem;border-radius:50%;background:var(--navy);display:flex;align-items:center;justify-content:center;margin-bottom:.9rem;box-shadow:0 8px 18px rgba(22,50,79,.25)}
+.play::before{content:"";margin-left:.2rem;border-style:solid;border-width:.6rem 0 .6rem 1rem;border-color:transparent transparent transparent #fff}
+.video-box p{margin:0;font-weight:600}
+.video-box span{display:block;font-weight:400;color:var(--muted);font-size:.95rem;margin-top:.2rem}
+
+h2{font-family:var(--serif);font-weight:700;font-size:clamp(1.7rem,4.5vw,2.4rem);line-height:1.12;letter-spacing:-.015em;margin:0 0 1.75rem}
+
+.how{padding-bottom:4rem}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(3,1fr)}
+.step{border-radius:18px;padding:1.5rem}
+.n{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;margin-bottom:1rem}
+.step h3{font-family:var(--serif);font-size:1.25rem;margin:0 0 .4rem;line-height:1.2}
+.step p{margin:0;color:var(--muted)}
+
+.pilot{padding-bottom:4rem}
+.pilot-card{border-radius:24px;padding:clamp(1.5rem,5vw,3rem);background:rgba(255,246,222,.6)}
+.pilot-card p{margin:0 0 1rem;max-width:36rem}
+.pilot-card ul{margin:0 0 2rem;padding-left:1.2rem;max-width:36rem}
+.pilot-card li{margin-bottom:.45rem}
+.pilot-card h2{max-width:22ch}
+
+.tag{padding-bottom:4.5rem}
+.tag p.big{font-family:var(--serif);font-size:clamp(1.7rem,5vw,2.7rem);font-weight:700;line-height:1.12;letter-spacing:-.02em;margin:0 0 1rem;max-width:20ch}
+.tag p.small{margin:0;color:var(--muted);max-width:34rem}
+
+footer{border-width:1px 0 0 0;border-top:1px solid var(--glass-edge);padding:1.5rem 0 2.25rem;color:var(--muted);font-size:.95rem}
+footer a{font-weight:600;color:var(--ink)}
+
+@media (max-width:760px){
+  .steps{grid-template-columns:1fr}
+  .hero{padding-top:3rem}
+  .btn{display:block;text-align:center}
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+
+<header class="glass">
+  <div class="wrap"><a class="brand" href="/">Tenfaux</a></div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <h1>Never miss another customer call.</h1>
+      <p class="lede">Tenfaux answers your phone 24/7, books the job and texts you the details.</p>
+      <!-- TODO: replace #REPLACE-BOOKING-LINK with your real booking link (also replace it in the pilot block below) -->
+      <a class="btn" href="#REPLACE-BOOKING-LINK">Book a quick call</a>
+    </div>
+  </section>
+
+  <section class="video">
+    <div class="wrap">
+      <!-- TODO: replace the .video-box div with your video, for example:
+           <video controls preload="metadata" poster="poster.jpg" src="demo.mp4" style="width:100%;border-radius:14px"></video>
+           Keep the file in this folder. Compress it so the page stays fast. -->
+      <div class="frame glass">
+        <div class="video-box" role="img" aria-label="Demo video placeholder">
+          <div class="play" aria-hidden="true"></div>
+          <p>Demo video coming soon<span>Hear Tenfaux answer a real call.</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="how">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li class="step glass">
+          <span class="n" aria-hidden="true">1</span>
+          <h3>A customer calls</h3>
+          <p>Your calls go to Tenfaux when you can't pick up, day or night.</p>
+        </li>
+        <li class="step glass">
+          <span class="n" aria-hidden="true">2</span>
+          <h3>Tenfaux answers and books</h3>
+          <p>It talks to the caller, gets what they need and books the job.</p>
+        </li>
+        <li class="step glass">
+          <span class="n" aria-hidden="true">3</span>
+          <h3>You get a text</h3>
+          <p>The details land on your phone. You show up and do the work.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="pilot">
+    <div class="wrap">
+      <div class="pilot-card glass">
+        <h2>Pilot offer: free for the first 3 businesses</h2>
+        <p>We are starting with plumbers, electricians and HVAC companies.</p>
+        <ul>
+          <li>Free for the first 3 businesses.</li>
+          <li>Capped at a set number of call minutes.</li>
+          <li>In return, we ask for an honest review and a referral.</li>
+        </ul>
+        <!-- TODO: put your real minute cap in the second bullet, for example "Capped at 300 call minutes." -->
+        <a class="btn" href="#REPLACE-BOOKING-LINK">Book a quick call</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="tag">
+    <div class="wrap">
+      <p class="big">Tenfaux. Openly artificial. Actually useful.</p>
+      <p class="small">Callers know they are talking to an AI. The name is a nod to the radio code 10-4, "message received."</p>
+    </div>
+  </section>
+</main>
+
+<footer class="glass">
+  <div class="wrap">
+    Contact: <a href="mailto:hello@tenfaux.com">hello@tenfaux.com</a>
+  </div>
+</footer>
+
+</body>
+</html>
